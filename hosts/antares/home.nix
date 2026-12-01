@@ -22,24 +22,31 @@
     LOCK_FILE="$STATE_DIR/ddc_brightness_$BUS.lock"
     PID_FILE="/tmp/ddc_applier_$BUS.pid"
 
-    # Simple flock-based lock for state updates
+    if [[ "$ACTION" == get ]]; then
+      # Always print something
+      if [[ -s "$STATE_FILE" ]]; then
+        cat "$STATE_FILE"
+      else
+        echo 50
+      fi
+      exit 0
+    fi
+
     exec 9>"$LOCK_FILE"
     flock -n 9 || exit 0
 
     case "$ACTION" in
       init)
-        if [[ -f "$STATE_FILE" ]]; then
+        if [[ -s "$STATE_FILE" ]]; then
           VAL=$(<"$STATE_FILE")
         else
           VAL=$(${pkgs.ddcutil}/bin/ddcutil --bus "$BUS" getvcp 10 -t 2>/dev/null \
             | ${pkgs.gawk}/bin/awk 'NF{print $4; exit}' || echo 50)
-          echo "$VAL" > "$STATE_FILE"
+          printf '%s\n' "$VAL" > "$STATE_FILE"
         fi
         ${pkgs.ddcutil}/bin/ddcutil --bus "$BUS" --noverify --sleep-multiplier 0.5 setvcp 10 "$VAL" || true
-        exit 0
-        ;;
-      get)
-        cat "$STATE_FILE" 2>/dev/null || echo 50
+        # Tell Waybar to refresh
+        ${pkgs.procps}/bin/pkill -SIGRTMIN+8 waybar || true
         exit 0
         ;;
     esac
@@ -51,7 +58,9 @@
       down) VAL=$(( VAL - STEP )); (( VAL < 0   )) && VAL=0   ;;
       *) exit 1 ;;
     esac
-    echo "$VAL" > "$STATE_FILE"
+
+    printf '%s\n' "$VAL" > "$STATE_FILE.tmp"
+    mv -f "$STATE_FILE.tmp" "$STATE_FILE"
     flock -u 9
 
     # Instant feedback
@@ -60,6 +69,7 @@
       -h "int:value:$VAL" \
       -t 800 "Brightness (Bus $BUS): $VAL%"
 
+    ${pkgs.procps}/bin/pkill -SIGRTMIN+8 waybar || true
 
     # Debounced apply
     if [[ -f "$PID_FILE" ]]; then

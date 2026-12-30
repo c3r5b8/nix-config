@@ -245,6 +245,7 @@ in {
     });
     default = [];
   };
+  config.services.playerctld.enable = true;
   config.wayland.windowManager.sway = {
     enable = true;
     config = {

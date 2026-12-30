@@ -76,19 +76,17 @@
 
   fileSystems."/persist".neededForBoot = true;
 
+  services.journald.settings.Journal.SystemMaxUse = "200M";
+
   environment.persistence."/persist/system" = {
     enable = true;
     hideMounts = true;
     directories = [
-      "/root/.cache/nix"
       "/var/lib/nixos"
-      "/var/lib/systemd/coredump"
       "/var/lib/systemd/backlight"
       "/var/lib/systemd/timers"
       "/var/lib/bluetooth"
-      "/var/lib/udisks2"
       "/etc/NetworkManager/system-connections"
-      "/etc/nixos"
       "/var/log"
     ];
     files = [
@@ -102,63 +100,90 @@
   environment.persistence."/persist/c3r5b8" = {
     enable = true;
     hideMounts = true;
-    directories = [
-      "/home/c3r5b8/desktop"
-      "/home/c3r5b8/docs"
-      "/home/c3r5b8/downloads"
-      "/home/c3r5b8/music"
-      "/home/c3r5b8/pictures"
-      "/home/c3r5b8/pub"
-      "/home/c3r5b8/temp"
-      "/home/c3r5b8/videos"
-      "/home/c3r5b8/dev"
-      "/home/c3r5b8/.ssh"
-      "/home/c3r5b8/.config/sops/age"
-      "/home/c3r5b8/.config/remmina"
-      "/home/c3r5b8/.config/current_theme"
-      "/home/c3r5b8/.local/share/Steam"
-      "/home/c3r5b8/.local/share/remmina"
-      "/home/c3r5b8/.mozilla/"
-      "/home/c3r5b8/.thunderbird"
-      "/home/c3r5b8/.local/share/TelegramDesktop/tdata"
-      "/home/c3r5b8/.local/share/fish"
-      "/home/c3r5b8/.local/share/nvim"
-      "/home/c3r5b8/.local/share/PrismLauncher"
-      "/home/c3r5b8/.local/state/nvim"
-      "/home/c3r5b8/.local/state/wireplumber"
-      "/home/c3r5b8/.local/share/nl.jknaapen.fladder"
-      "/home/c3r5b8/.local/state/ddc-wrapper"
-      "/home/c3r5b8/.config/sh.cider.genten"
-      "/home/c3r5b8/.config/inkscape"
-      "/home/c3r5b8/.config/obsidian"
-      "/home/c3r5b8/.config/qBittorrent"
-      "/home/c3r5b8/.config/mozilla"
-      "/home/c3r5b8/.config/sunshine"
-      "/home/c3r5b8/.config/superProductivity"
-      "/home/c3r5b8/.local/share/krita"
-      "/home/c3r5b8/.config/sdrpp"
-      "/home/c3r5b8/.config/wireshark"
-      "/home/c3r5b8/.config/GIMP"
-      "/home/c3r5b8/.local/share/jellyfin-desktop"
-      "/home/c3r5b8/.local/share/MikroTik"
-      "/home/c3r5b8/.config/Moonlight Game Streaming Project"
-      "/home/c3r5b8/.config/heroic"
-      "/home/c3r5b8/.cache/cliphist"
-      "/home/c3r5b8/games"
-      "/home/c3r5b8/.config/Signal"
-      "/home/c3r5b8/.var/app"
-      "/home/c3r5b8/.cache/fuzzel"
-    ];
-    files = [
-      "/home/c3r5b8/.config/kritarc"
-      "/home/c3r5b8/.config/kritadisplayrc"
-    ];
+    users.c3r5b8 = {
+      directories = [
+        "desktop"
+        "docs"
+        "downloads"
+        "music"
+        "pictures"
+        "public"
+        "temp"
+        "videos"
+        "dev"
+        {
+          directory = ".ssh";
+          mode = "0700";
+        }
+        ".config/sops/age"
+        ".config/remmina"
+        ".config/current_theme"
+        ".local/share/Steam"
+        ".local/share/remmina"
+        ".mozilla/"
+        ".thunderbird"
+        ".local/share/TelegramDesktop/tdata"
+        ".local/share/fish"
+        ".local/share/nvim"
+        ".local/share/PrismLauncher"
+        ".local/state/nvim"
+        ".local/state/wireplumber"
+        ".local/state/ddc-wrapper"
+        ".config/sh.cider.genten"
+        ".config/inkscape"
+        ".config/obsidian"
+        ".config/qBittorrent"
+        ".config/mozilla"
+        ".config/sunshine"
+        ".config/superProductivity"
+        ".local/share/krita"
+        ".config/sdrpp"
+        ".config/wireshark"
+        ".config/GIMP"
+        ".local/share/jellyfin-desktop"
+        ".local/share/MikroTik"
+        ".config/Moonlight Game Streaming Project"
+        ".config/heroic"
+        ".cache/cliphist"
+        "games"
+        ".config/Signal"
+        ".cache/fuzzel"
+      ];
+      files = [
+        {
+          file = ".config/kritarc";
+          method = "symlink";
+        }
+        {
+          file = ".config/kritadisplayrc";
+          method = "symlink";
+        }
+      ];
+    };
   };
-  system.activationScripts.bootstrapPersistHome.text = ''
-    mkdir -p /persist/c3r5b8
-    chown -R c3r5b8:users /persist/c3r5b8
-    chmod 0700 /persist/c3r5b8
-  '';
+  systemd.tmpfiles.rules = [
+    "f /persist/c3r5b8/home/c3r5b8/.config/kritarc 0644 c3r5b8 users -"
+    "f /persist/c3r5b8/home/c3r5b8/.config/kritadisplayrc 0644 c3r5b8 users -"
+  ];
+  system.activationScripts.bootstrapPersistHome = {
+    deps = ["users" "groups"];
+    text = ''
+      ${pkgs.coreutils}/bin/mkdir -p /persist/c3r5b8
+      if [ "$(${pkgs.coreutils}/bin/stat -c %U /persist/c3r5b8)" != "c3r5b8" ]; then
+        ${pkgs.coreutils}/bin/chown c3r5b8:users /persist/c3r5b8
+        ${pkgs.coreutils}/bin/chmod 0700 /persist/c3r5b8
+      fi
+      if [ -d /persist/c3r5b8/home/c3r5b8 ] && [ "$(${pkgs.coreutils}/bin/stat -c %U /persist/c3r5b8/home/c3r5b8)" != "c3r5b8" ]; then
+        ${pkgs.coreutils}/bin/chown c3r5b8:users /persist/c3r5b8/home/c3r5b8
+        ${pkgs.coreutils}/bin/chmod 0700 /persist/c3r5b8/home/c3r5b8
+      fi
+      if [ -d /persist/c3r5b8/home/c3r5b8/.ssh ] && [ "$(${pkgs.coreutils}/bin/stat -c %U /persist/c3r5b8/home/c3r5b8/.ssh)" != "c3r5b8" ]; then
+        ${pkgs.coreutils}/bin/chown -R c3r5b8:users /persist/c3r5b8/home/c3r5b8/.ssh
+        ${pkgs.coreutils}/bin/chmod 0700 /persist/c3r5b8/home/c3r5b8/.ssh
+      fi
+    '';
+  };
+  system.activationScripts.createPersistentStorageDirs.deps = ["bootstrapPersistHome"];
 
   programs.fuse.userAllowOther = true;
 }

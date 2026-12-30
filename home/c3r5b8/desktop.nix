@@ -32,6 +32,6 @@
     heroic
     signal-desktop
     remmina
-    fladder
+    jellyfin-desktop
   ];
 }

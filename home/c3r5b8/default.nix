@@ -29,6 +29,7 @@
     mtr
 
     lm_sensors
+    nvtop
     pciutils
     usbutils
     fastfetch

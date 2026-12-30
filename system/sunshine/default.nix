@@ -20,13 +20,28 @@
       output_name = "HEADLESS-1";
       capture = "wlr";
     };
-    applications.apps = [
+    applications.apps = let
+      headlessEnable = pkgs.writeShellScript "sunshine-headless-enable" ''
+        set -euo pipefail
+        if [ -n "''${XDG_RUNTIME_DIR:-}" ]; then
+          printf 'output HEADLESS-1 enable\n' > "$XDG_RUNTIME_DIR/sway-headless.conf"
+        fi
+        exec ${lib.getExe' pkgs.sway "swaymsg"} output HEADLESS-1 enable
+      '';
+      headlessDisable = pkgs.writeShellScript "sunshine-headless-disable" ''
+        set -euo pipefail
+        if [ -n "''${XDG_RUNTIME_DIR:-}" ]; then
+          ${pkgs.coreutils}/bin/rm -f "$XDG_RUNTIME_DIR/sway-headless.conf"
+        fi
+        exec ${lib.getExe' pkgs.sway "swaymsg"} output HEADLESS-1 disable
+      '';
+    in [
       {
         name = "Virual Desktop";
         prep-cmd = [
           {
-            do = "${lib.getExe' pkgs.sway "swaymsg"} output HEADLESS-1 enable";
-            undo = "${lib.getExe' pkgs.sway "swaymsg"} output HEADLESS-1 disable";
+            do = "${headlessEnable}";
+            undo = "${headlessDisable}";
           }
         ];
         exclude-global-prep-cmd = "false";

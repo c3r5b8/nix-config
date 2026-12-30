@@ -6,7 +6,7 @@
 }: let
   themeSwitch = pkgs.writeShellApplication {
     name = "switch-theme";
-    runtimeInputs = with pkgs; [sway coreutils procps];
+    runtimeInputs = with pkgs; [sway coreutils procps jq];
     text = ''
       #!/usr/bin/env bash
 
@@ -32,6 +32,17 @@
 
       	# sway
       	ln -sf "$CONFIG_DIR/sway/$theme" "$CONFIG_DIR/sway/theme"
+      	# Preserve HEADLESS-1 state across sway reload
+      	if [[ -n "''${XDG_RUNTIME_DIR:-}" ]]; then
+      		local headless_state="$XDG_RUNTIME_DIR/sway-headless.conf"
+      		local headless_active
+      		headless_active=$(swaymsg -t get_outputs -r 2>/dev/null | jq -r '.[] | select(.name == "HEADLESS-1") | .active' 2>/dev/null || true)
+      		if [[ $headless_active == "true" ]]; then
+      			printf 'output HEADLESS-1 enable\n' >"$headless_state"
+      		else
+      			rm -f "$headless_state"
+      		fi
+      	fi
       	swaymsg reload
 
       	# foot signal
@@ -382,6 +393,7 @@ in {
       bindsym --locked XF86MonBrightnessUp exec ${lib.getExe pkgs.brightnessctl} -q set +5% && $brightness_notification_cmd
 
       output HEADLESS-1 disable
+      include $XDG_RUNTIME_DIR/sway-headless.conf
     '';
   };
 }

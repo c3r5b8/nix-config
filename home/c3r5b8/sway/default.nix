@@ -257,6 +257,25 @@ in {
     default = [];
   };
   config.services.playerctld.enable = true;
+  config.services.darkman = {
+    enable = true;
+    settings = {
+      lat = 50.25;
+      lng = 28.66;
+      usegeoclue = false;
+      dbusserver = true;
+      portal = false;
+    };
+    scripts = {
+      switch-theme = ''
+        exec ${lib.getExe themeSwitch} "$1"
+      '';
+    };
+  };
+  config.systemd.user.services.darkman.Unit.After = [
+    "graphical-session.target"
+    "foot.service"
+  ];
   config.wayland.windowManager.sway = {
     enable = true;
     config = {
@@ -266,7 +285,6 @@ in {
           {command = "${lib.getExe pkgs.autotiling}";}
           {command = "${lib.getExe pkgs.swaykbdd}";}
           {command = "gtklock -d";}
-          {command = "${lib.getExe themeSwitch} load";}
           {command = "${pkgs.mate-polkit}/libexec/polkit-mate-authentication-agent-1";}
           {
             command = "pkill -12 btop";
@@ -318,7 +336,7 @@ in {
           "Mod4+c" = "exec ${lib.getExe pkgs.hyprpicker} | ${lib.getExe' pkgs.wl-clipboard "wl-copy"}";
           "Mod4+Shift+c" = "reload";
           "Mod4+Shift+e" = "exec swaymsg exit";
-          "Mod4+Shift+t" = "exec ${lib.getExe themeSwitch} toggle";
+          "Mod4+Shift+t" = "exec ${lib.getExe pkgs.darkman} toggle";
           "Mod4+Escape" = "exec gtklock -d";
           "Mod4+f" = "fullscreen";
           "Mod4+Shift+space" = "floating toggle";
